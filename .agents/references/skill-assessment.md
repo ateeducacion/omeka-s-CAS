@@ -21,4 +21,4 @@ Not installed: `omeka-s-blueprints`, `omeka-s-playground`, `omeka-s-docker`, `om
 the repository has no Blueprint, Playground preview, compose file, RDF metadata, HTTP API client,
 theme or CLI commands.
 
-Project rules take precedence; the module targets Omeka S `^4.0.0` and PHP `^8.2`.
+Project rules take precedence; the module targets Omeka S `^4.0.0` and PHP `^8.3`.

@@ -1,7 +1,7 @@
 # CAS
 
 This is an Omeka S module: ATE's fork of Biblibre's CAS authentication module.
-Supported PHP: `^8.2` (README); Omeka S: `^4.0.0` (`config/module.ini`).
+Supported PHP: `^8.3` (README); Omeka S: `^4.0.0` (`config/module.ini`).
 The repository has no Composer manifest and no automated test suite yet; verify with `php -l` and a
 disposable Omeka S 4.x instance.
 
