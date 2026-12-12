@@ -22,9 +22,12 @@
 namespace CAS\Form;
 
 use Laminas\Form\Form;
+use Omeka\Module\Manager as ModuleManager;
 
 class ConfigForm extends Form
 {
+    protected ModuleManager $moduleManager;
+
     public function init()
     {
         // CAS Server URL (main configuration)
@@ -94,6 +97,22 @@ class ConfigForm extends Form
             ],
         ]);
 
+        if ($this->isModuleActive('Group')) {
+            $this->add([
+                'name' => 'groups',
+                'type' => 'Group\Form\Element\GroupSelect',
+                'options' => [
+                    'label' => 'Groups', // @translate
+                    'info' => 'Created users will be in these groups', // @translate
+                ],
+                'attributes' => [
+                    'multiple' => true,
+                    'class' => 'chosen-select',
+                    'data-placeholder' => 'Select groups', // @translate
+                ],
+            ]);
+        }
+
         $this->add([
             'type' => 'Checkbox',
             'name' => 'create_user_on_login',
@@ -159,5 +178,27 @@ class ConfigForm extends Form
                 'required' => false,
             ],
         ]);
+    }
+
+    public function setModuleManager(ModuleManager $moduleManager): void
+    {
+        $this->moduleManager = $moduleManager;
+    }
+
+    public function getModuleManager(): ModuleManager
+    {
+        return $this->moduleManager;
+    }
+
+    protected function isModuleActive(string $moduleName): bool
+    {
+        $moduleManager = $this->getModuleManager();
+        if ($moduleManager->isRegistered($moduleName)) {
+            $module = $moduleManager->getModule($moduleName);
+
+            return $module->getState() === ModuleManager::STATE_ACTIVE;
+        }
+
+        return false;
     }
 }

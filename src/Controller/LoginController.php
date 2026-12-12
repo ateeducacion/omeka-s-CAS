@@ -25,6 +25,7 @@ use CAS\Entity\CasUser;
 use CAS\Session\TicketStorage;
 use Doctrine\ORM\EntityManager;
 use Omeka\Entity\User;
+use Omeka\Module\Manager as ModuleManager;
 use Omeka\Permissions\Acl;
 use Laminas\Authentication\AuthenticationService;
 use Laminas\Http\Client as HttpClient;
@@ -38,13 +39,15 @@ class LoginController extends AbstractActionController
     protected $entityManager;
     protected $authenticationService;
     protected $ticketStorage;
+    protected ModuleManager $moduleManager;
 
-    public function __construct(HttpClient $httpClient, EntityManager $entityManager, AuthenticationService $authenticationService, TicketStorage $ticketStorage)
+    public function __construct(HttpClient $httpClient, EntityManager $entityManager, AuthenticationService $authenticationService, TicketStorage $ticketStorage, ModuleManager $moduleManager)
     {
         $this->httpClient = $httpClient;
         $this->entityManager = $entityManager;
         $this->authenticationService = $authenticationService;
         $this->ticketStorage = $ticketStorage;
+        $this->moduleManager = $moduleManager;
     }
 
     public function loginAction()
@@ -185,7 +188,10 @@ class LoginController extends AbstractActionController
         }
 
         if (!isset($cas_user_id)) {
-            throw new \Exception('User identifier not found in CAS response');
+            throw new \Exception(sprintf('User identifier not found in CAS response: %s', json_encode($cas)));
+        }
+        if (empty($cas_user_id)) {
+            throw new \Exception(sprintf('User identifier empty in CAS response: %s', json_encode($cas)));
         }
 
         // Extract user name from CAS attributes if configured, otherwise fallback to user ID
@@ -225,6 +231,10 @@ class LoginController extends AbstractActionController
                 $user->setIsActive(true);
 
                 $events->trigger('cas.user.create.pre', $user, $eventArgs);
+
+                if ($this->isModuleActive('Group')) {
+                    $this->assignGroupsToUser($user);
+                }
 
                 $em->persist($user);
                 $em->flush();
@@ -318,5 +328,30 @@ class LoginController extends AbstractActionController
     protected function getCasUrlSetting()
     {
         return trim($this->settings()->get('cas_url'));
+    }
+
+    protected function isModuleActive(string $moduleName): bool
+    {
+        if ($this->moduleManager->isRegistered($moduleName)) {
+            $module = $this->moduleManager->getModule($moduleName);
+
+            return $module->getState() === ModuleManager::STATE_ACTIVE;
+        }
+
+        return false;
+    }
+
+    protected function assignGroupsToUser(User $user): void
+    {
+        $groupIds = $this->settings()->get('cas_groups', []);
+        foreach ($groupIds as $groupId) {
+            $group = $this->entityManager->find('Group\Entity\Group', $groupId);
+            if ($group) {
+                $groupUser = new \Group\Entity\GroupUser($group, $user);
+                $this->entityManager->persist($groupUser);
+            } else {
+                $this->logger()->warn(sprintf('CAS: Failed to assign user to non-existing group #%d', $groupId));
+            }
+        }
     }
 }
