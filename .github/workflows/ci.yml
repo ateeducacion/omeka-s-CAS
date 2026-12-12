@@ -1,0 +1,43 @@
+---
+name: CI
+
+on:
+  pull_request:
+    paths-ignore:
+      - '.agents/skills/**'
+      - '.claude/skills/**'
+  push:
+    paths-ignore:
+      - '.agents/skills/**'
+      - '.claude/skills/**'
+    branches:
+      - '**'
+    tags:
+      - '*'
+
+permissions:
+  contents: read
+
+jobs:
+  php_syntax:
+    name: PHP syntax (${{ matrix.php-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: PHP setup
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          coverage: none
+
+      - name: Check PHP syntax
+        run: |
+          find . \( -path ./.git -o -path ./.agents -o -path ./.claude \) -prune \
+            -o -name '*.php' -print0 | xargs -0 -n1 php -l

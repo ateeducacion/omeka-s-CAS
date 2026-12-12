@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Checkout the code
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set environment variables
         run: |
@@ -22,7 +22,7 @@ jobs:
         run: make dist
 
       - name: Upload ZIP to the release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ env.MODULE }}-${{ env.RELEASE_TAG }}.zip
         env:
