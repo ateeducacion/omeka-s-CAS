@@ -23,6 +23,7 @@ namespace CAS\Service\Controller;
 
 use CAS\Controller\LoginController;
 use CAS\Session\TicketStorage;
+use CAS\Slo\SloHandler;
 use Interop\Container\ContainerInterface;
 use Laminas\ServiceManager\Factory\FactoryInterface;
 
@@ -35,7 +36,8 @@ class LoginControllerFactory implements FactoryInterface
             $services->get('Omeka\EntityManager'),
             $services->get('Omeka\AuthenticationService'),
             $services->get(TicketStorage::class),
-            $services->get('Omeka\ModuleManager')
+            $services->get('Omeka\ModuleManager'),
+            $services->get(SloHandler::class)
         );
     }
 }

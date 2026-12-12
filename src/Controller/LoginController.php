@@ -23,12 +23,15 @@ namespace CAS\Controller;
 
 use CAS\Entity\CasUser;
 use CAS\Session\TicketStorage;
+use CAS\Slo\SloHandler;
 use Doctrine\ORM\EntityManager;
 use Omeka\Entity\User;
 use Omeka\Module\Manager as ModuleManager;
 use Omeka\Permissions\Acl;
 use Laminas\Authentication\AuthenticationService;
 use Laminas\Http\Client as HttpClient;
+use Laminas\Http\Request as HttpRequest;
+use Laminas\Http\Response;
 use Laminas\Mvc\Controller\AbstractActionController;
 use Laminas\Session\Container;
 use Laminas\Uri\UriFactory;
@@ -40,14 +43,16 @@ class LoginController extends AbstractActionController
     protected $authenticationService;
     protected $ticketStorage;
     protected ModuleManager $moduleManager;
+    protected SloHandler $sloHandler;
 
-    public function __construct(HttpClient $httpClient, EntityManager $entityManager, AuthenticationService $authenticationService, TicketStorage $ticketStorage, ModuleManager $moduleManager)
+    public function __construct(HttpClient $httpClient, EntityManager $entityManager, AuthenticationService $authenticationService, TicketStorage $ticketStorage, ModuleManager $moduleManager, SloHandler $sloHandler)
     {
         $this->httpClient = $httpClient;
         $this->entityManager = $entityManager;
         $this->authenticationService = $authenticationService;
         $this->ticketStorage = $ticketStorage;
         $this->moduleManager = $moduleManager;
+        $this->sloHandler = $sloHandler;
     }
 
     public function loginAction()
@@ -75,6 +80,19 @@ class LoginController extends AbstractActionController
 
     public function validateAction()
     {
+        // CAS back-channel SLO notifications are sent to the service URL used
+        // during authentication, which is this validate endpoint.
+        $request = $this->getRequest();
+        if ($request instanceof HttpRequest && $this->sloHandler->isLogoutRequest($request)) {
+            $this->sloHandler->handle($request);
+            $response = $this->getResponse();
+            if ($response instanceof Response) {
+                $response->setStatusCode(Response::STATUS_CODE_200);
+                $response->setContent('');
+            }
+            return $response;
+        }
+
         $sessionManager = Container::getDefaultManager();
         $ticket = $this->params()->fromQuery('ticket');
         if ($ticket) {
@@ -113,15 +131,6 @@ class LoginController extends AbstractActionController
                 'user' => $cas['user'],
                 'attributes' => $cas['attributes'] ?? [],
             ]);
-
-            $session = $sessionManager->getStorage();
-            $storedTickets = $session->offsetExists('cas_service_tickets')
-                ? (array) $session->offsetGet('cas_service_tickets')
-                : [];
-            if (!in_array($ticket, $storedTickets, true)) {
-                $storedTickets[] = $ticket;
-                $session->offsetSet('cas_service_tickets', $storedTickets);
-            }
         }
 
         $session = $sessionManager->getStorage();

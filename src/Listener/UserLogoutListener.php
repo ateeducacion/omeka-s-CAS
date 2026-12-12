@@ -92,11 +92,6 @@ class UserLogoutListener implements ListenerAggregateInterface
         }
 
         $this->ticketStorage->removeBySessionId($sessionId);
-
-        $sessionStorage = $sessionManager->getStorage();
-        if ($sessionStorage->offsetExists('cas_service_tickets')) {
-            $sessionStorage->offsetUnset('cas_service_tickets');
-        }
     }
 
     private function buildLogoutUrl(AbstractController $controller, string $casUrl): string

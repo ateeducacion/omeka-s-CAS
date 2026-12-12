@@ -22,6 +22,7 @@ return [
             'CAS\CasService' => Service\CasServiceFactory::class,
             Listener\UserLogoutListener::class => Service\Listener\UserLogoutListenerFactory::class,
             Session\TicketStorage::class => Service\Session\TicketStorageFactory::class,
+            Slo\SloHandler::class => Service\Slo\SloHandlerFactory::class,
         ],
     ],
     'entity_manager' => [
