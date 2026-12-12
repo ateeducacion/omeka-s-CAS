@@ -47,7 +47,7 @@ class SloHandler
             return;
         }
 
-        $sessionId = $this->ticketStorage->remove($ticket);
+        $sessionId = $this->ticketStorage->getSessionId($ticket);
         if ($sessionId === null) {
             $this->logger->info('CAS SLO received but no matching session was found.');
             return;
@@ -56,6 +56,10 @@ class SloHandler
         if (!$this->destroySession($sessionId)) {
             return;
         }
+
+        // Remove the mapping only once the session is gone, so a failed
+        // attempt can be retried with a later SLO notification.
+        $this->ticketStorage->remove($ticket);
 
         $this->logger->info('CAS SLO destroyed the session mapped to the received ticket.');
     }
@@ -128,7 +132,18 @@ class SloHandler
             return false;
         }
 
-        $saveHandler->destroy($sessionId);
+        try {
+            $destroyed = $saveHandler->destroy($sessionId);
+        } catch (\Throwable $e) {
+            $this->logger->error(sprintf('CAS SLO failed to destroy the mapped session (%s).', get_class($e)));
+            return false;
+        }
+
+        if ($destroyed === false) {
+            $this->logger->warning('CAS SLO could not destroy the mapped session.');
+            return false;
+        }
+
         return true;
     }
 }

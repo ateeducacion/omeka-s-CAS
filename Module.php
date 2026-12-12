@@ -61,7 +61,10 @@ class Module extends AbstractModule
             $connection->exec('ALTER TABLE cas_user ADD CONSTRAINT FK_8DA51140A76ED395 FOREIGN KEY (user_id) REFERENCES user (id) ON DELETE CASCADE');
         }
 
-        if (Comparator::lessThan($oldVersion, '0.7.0')) {
+        // The cas_ticket table is required by the SLO support, which is
+        // released after 0.8.1. Keep this guard above the last released
+        // version so upgrades from it run the migration.
+        if (Comparator::lessThan($oldVersion, '0.9.0')) {
             $connection->exec('CREATE TABLE IF NOT EXISTS cas_ticket (ticket VARCHAR(255) NOT NULL, session_id VARCHAR(255) NOT NULL, created_at DATETIME NOT NULL, updated_at DATETIME NOT NULL, INDEX IDX_A28BE1D7613FECDF (session_id), PRIMARY KEY(ticket)) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci ENGINE = InnoDB');
         }
     }
