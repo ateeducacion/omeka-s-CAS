@@ -3,6 +3,11 @@
 namespace CAS;
 
 return [
+    'controller_plugins' => [
+        'factories' => [
+            'cas' => Service\Mvc\Controller\Plugin\CasFactory::class,
+        ]
+    ],
     'controllers' => [
         'factories' => [
             'CAS\Controller\Login' => Service\Controller\LoginControllerFactory::class,
@@ -14,6 +19,7 @@ return [
     ],
     'service_manager' => [
         'factories' => [
+            'CAS\CasService' => Service\CasServiceFactory::class,
             Listener\UserLogoutListener::class => Service\Listener\UserLogoutListenerFactory::class,
             Session\TicketStorage::class => Service\Session\TicketStorageFactory::class,
         ],
@@ -27,8 +33,8 @@ return [
         ],
     ],
     'form_elements' => [
-        'invokables' => [
-            'CAS\Form\ConfigForm' => Form\ConfigForm::class,
+        'factories' => [
+            'CAS\Form\ConfigForm' => Service\Form\ConfigFormFactory::class,
         ],
     ],
     'js_translate_strings' => [
@@ -98,6 +104,9 @@ return [
     'view_helpers' => [
         'invokables' => [
             'casLoginUrl' => View\Helper\CasLoginUrl::class,
+        ],
+        'factories' => [
+            'cas' => Service\View\Helper\CasFactory::class,
         ],
     ],
     'view_manager' => [

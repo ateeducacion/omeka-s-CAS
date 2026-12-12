@@ -76,7 +76,7 @@ class Module extends AbstractModule
                     $view->headLink()->appendStylesheet($view->assetUrl('css/user-bar.css', 'CAS'));
                     $currentUrl = $view->url(null, [], ['query' => $view->params()->fromQuery()], true);
                     $CAS = [
-                        'login_url' => $view->casLoginUrl(['redirect_url' => $currentUrl]),
+                        'login_url' => $view->cas()->loginUrl(['redirect_url' => $currentUrl]),
                     ];
                     $view->headScript()->appendScript(sprintf('const CAS = %s', json_encode($CAS)));
                     $view->headScript()->appendFile($view->assetUrl('js/user-bar.js', 'CAS'));
@@ -100,6 +100,7 @@ class Module extends AbstractModule
             'show_login_link_in_user_bar' => $settings->get('cas_show_login_link_in_user_bar'),
             'global_logout' => $settings->get('cas_global_logout'),
             'logout_redirect_service' => $settings->get('cas_logout_redirect_service'),
+            'groups' => $settings->get('cas_groups'),
         ]);
 
         return $renderer->formCollection($form, false);
@@ -126,6 +127,10 @@ class Module extends AbstractModule
         $settings->set('cas_show_login_link_in_user_bar', $formData['show_login_link_in_user_bar']);
         $settings->set('cas_global_logout', !empty($formData['global_logout']));
         $settings->set('cas_logout_redirect_service', trim((string) ($formData['logout_redirect_service'] ?? '')));
+
+        if (isset($formData['groups'])) {
+            $settings->set('cas_groups', $formData['groups']);
+        }
 
         return true;
     }
